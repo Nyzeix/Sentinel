@@ -16,6 +16,7 @@ panel_title: Sentinel
 privileged:
   - NET_RAW
 options:
+  language: "fr"
   gateway: "off"
   target_a: "1.1.1.1"
   target_b: "8.8.8.8"
@@ -23,6 +24,7 @@ options:
   internet_probe: "ping"
   latency_alert_ms: 100
 schema:
+  language: list(fr|en)
   gateway: str
   target_a: str
   target_b: str

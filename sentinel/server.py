@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from history import History
+from i18n import MESSAGES, translate
 from probes import Options, monitor
 
 ASSETS = {
@@ -51,6 +52,8 @@ class Handler(BaseHTTPRequestHandler):
         if path in ASSETS:
             asset, mime = ASSETS[path]
             return self.reply((WEB / asset).read_bytes(), mime)
+        if path == "/api/translations":
+            return self.json(dict(language=self.server.history.options.language, messages=MESSAGES))
         if path in ("/api/view/300", "/api/view/3600", "/api/view/86400"):
             return self.json(self.server.history.snapshot(int(time.time()), int(path.split("/")[-1])))
         return self.reply(b"{}", status=404)
@@ -76,7 +79,7 @@ def main():
         server.history = db
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
-        logging.info("Sentinel prêt · Ingress 8099 · %s · historique local", options.internet_probe)
+        logging.info(translate(options.language, "serverReady"), options.internet_probe)
         try:
             monitor(options, db, stop)
         finally:

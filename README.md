@@ -8,7 +8,7 @@ Monitor internet uptime, latency and outages from your Home Assistant OS device.
 
 1. Click the button above and confirm. To add the repository manually, go to **Settings → Apps → Install app → ⋮ → Repositories** and enter `https://github.com/Nyzeix/Sentinel`.
 2. Find **Sentinel** in the app store and select **Install**.
-3. Select **Start → Open Web UI**. The defaults work without a router address.
+3. In **Configuration**, choose `en` or `fr` (default) and save. Select **Start → Open Web UI**.
 
 **Moving from a local install?** Back up and stop the old app. Keep it installed to retain its settings and history.
 
@@ -16,7 +16,7 @@ Monitor internet uptime, latency and outages from your Home Assistant OS device.
 
 ## Dashboard
 
-The dashboard uses French labels and follows your system theme. Screenshots use simulated data.
+Switch instantly with **FR** or **EN**. Each browser remembers its choice. The dashboard follows your system theme. Screenshots use simulated data.
 
 ![Sentinel showing 24-hour network statistics, a latency chart and an event log](docs/sentinel.png)
 
@@ -29,7 +29,7 @@ Run from the repository root with Python 3.9+.
 
 ```sh
 python3 -B -m unittest discover -s tests -v
-python3 -B tests/preview.py
+python3 -B tests/preview.py --language en
 ```
 
 Open the printed URL for a demo. Run `node tests/browser.cjs` with Playwright and Chromium to test the dashboard. Pass a directory to save screenshots.

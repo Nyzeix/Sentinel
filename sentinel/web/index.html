@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sentinel · Réseau</title>
+  <title data-i18n="title">Sentinel</title>
   <link rel="preload" href="fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
@@ -22,49 +22,55 @@
   <main>
     <header>
       <div class="brand"><div class="logo"><svg><use href="#pulse"/></svg></div>
-        <div class="identity"><h1>Sentinel</h1><div id="state" class="state">Connexion…</div></div>
+        <div class="identity"><h1>Sentinel</h1><div id="state" class="state">…</div></div>
       </div>
-      <button id="mark" disabled><svg><use href="#flag"/></svg>Je viens de laguer</button>
+      <div class="controls">
+        <div class="tabs languages" role="group" data-label="language">
+          <button data-language="fr" aria-label="Français" lang="fr" disabled>FR</button>
+          <button data-language="en" aria-label="English" lang="en" disabled>EN</button>
+        </div>
+        <button id="mark" data-label="report" disabled><svg aria-hidden="true"><use href="#flag"/></svg><span data-i18n="report"></span><span data-i18n="shortReport"></span></button>
+      </div>
     </header>
     <div role="status" id="feedback" hidden></div>
-    <div class="section-title"><h2>Dernières 24 h</h2><span id="coverage">En attente des mesures</span></div>
-    <section class="metrics" aria-label="Indicateurs sur 24 heures">
-      <article><span>Disponibilité Internet</span><strong id="availability">—</strong></article>
-      <article><span>Microcoupures</span><strong id="micro">—</strong></article>
-      <article><span>Latence moyenne</span><strong id="mean">—</strong></article>
-      <article><span>Incident le plus long</span><strong id="longest">—</strong></article>
+    <div class="section-title"><h2 data-i18n="day"></h2><span id="coverage"></span></div>
+    <section class="metrics" data-label="cards">
+      <article><span data-i18n="uptime"></span><strong id="availability">—</strong></article>
+      <article><span data-i18n="shortOutages"></span><strong id="micro">—</strong></article>
+      <article><span data-i18n="mean"></span><strong id="mean">—</strong></article>
+      <article><span data-i18n="longest"></span><strong id="longest">—</strong></article>
     </section>
     <section class="diagnosis">
       <svg><use href="#lens"/></svg>
       <div>
-        <div class="diagnosis-heading"><h3>Origine probable</h3><span id="reason-label"></span></div>
-        <b id="reason">Analyse en cours…</b><p id="detail"></p>
+        <div class="diagnosis-heading"><h3 data-i18n="cause"></h3><span id="reason-label"></span></div>
+        <b id="reason"></b><p id="detail"></p>
       </div>
     </section>
     <div class="middle">
       <section class="panel graph">
-        <div class="row"><h2>Latence Internet</h2><div class="tabs" role="group" aria-label="Période du graphique">
+        <div class="row"><h2 data-i18n="latencyChart"></h2><div class="tabs" role="group" data-label="chartPeriod">
           <button data-span="300" aria-pressed="true">5 min</button><button data-span="3600" aria-pressed="false">1 h</button><button data-span="86400" aria-pressed="false">24 h</button>
         </div></div>
-        <div class="plot"><canvas id="chart" role="img" aria-label="Historique de la latence Internet"></canvas></div>
-        <div id="legend"><span>Latence</span><span>Pertes</span><span>Signalements</span></div>
+        <div class="plot"><canvas id="chart" role="img" data-label="chartHistory"></canvas></div>
+        <div id="legend"><span data-i18n="latency"></span><span data-i18n="losses"></span><span data-i18n="reports"></span></div>
       </section>
       <section class="panel checks">
-        <div class="row"><h2>Sondes</h2><small id="live"></small></div>
+        <div class="row"><h2 data-i18n="probes"></h2><small id="live"></small></div>
         <div id="probes"></div>
       </section>
     </div>
     <section class="panel journal">
-      <div class="row"><h2>Journal</h2><div class="tabs" role="group" aria-label="Filtrer le journal">
-        <button data-kind="all" aria-pressed="true">Tout</button><button data-kind="outage" aria-pressed="false">Coupures</button><button data-kind="marker" aria-pressed="false">Signalements</button>
+      <div class="row"><h2 data-i18n="log"></h2><div class="tabs" role="group" data-label="filter">
+        <button data-kind="all" aria-pressed="true" data-i18n="all"></button><button data-kind="outage" aria-pressed="false" data-i18n="outages"></button><button data-kind="marker" aria-pressed="false" data-i18n="reports"></button>
       </div></div>
       <div id="events"></div>
     </section>
-    <details class="help" lang="en"><summary>How to read the dashboard</summary>
-      <p>Sentinel checks two internet targets every second. One reply within 800 ms counts as uptime. Average latency uses the fastest reply each second.</p>
-      <p>When neither target replies, Sentinel records an outage. Only completed outages of 1–60 seconds count as short. An ongoing outage can be the longest.</p>
-      <p>Tap the chart for details. Red marks lost replies. Amber marks your reports.</p>
-      <p>When you notice lag, press the flag button to save a summary of the previous minute. To check for local outages, add your router’s IPv4 address in Configuration.</p>
+    <details class="help"><summary data-i18n="help"></summary>
+      <p data-i18n="helpUptime"></p>
+      <p data-i18n="helpOutages"></p>
+      <p data-i18n="helpChart"></p>
+      <p data-i18n="helpReport"></p>
     </details>
   </main>
 </body>

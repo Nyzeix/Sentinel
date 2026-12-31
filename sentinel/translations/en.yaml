@@ -1,4 +1,7 @@
 configuration:
+  language:
+    name: Default language
+    description: Choose fr (French) or en (English). Use FR or EN on the dashboard to switch instantly in this browser.
   gateway:
     name: Router address
     description: Enter your router’s IPv4 address or leave it off to skip router pings.

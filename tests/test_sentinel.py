@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 import sys
 import tempfile
@@ -7,6 +8,7 @@ from unittest.mock import patch, Mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sentinel"))
 from history import DAY, History, best
+from i18n import LANGUAGES, LEGACY_TITLES, MESSAGES, read_report
 from probes import Options, ping
 from server import Handler
 
@@ -113,6 +115,70 @@ class HistoryTests(unittest.TestCase):
             self.assertEqual(db.snapshot(101+30*DAY, 300)["events"], [])
             self.assertEqual(db.db.execute("SELECT COUNT(*) FROM samples").fetchone()[0], 1)
 
+
+class LanguageTests(unittest.TestCase):
+    def test_catalogue(self):
+        for key, entry in MESSAGES.items():
+            with self.subTest(key=key):
+                self.assertEqual(set(entry), set(LANGUAGES))
+                self.assertTrue(all(text.strip() for text in entry.values()))
+                self.assertEqual(sorted(re.findall(r"{\w+}|%s", entry["fr"])),
+                                 sorted(re.findall(r"{\w+}|%s", entry["en"])))
+        web = Path(__file__).resolve().parents[1] / "sentinel" / "web"
+        keys = re.findall(r'data-(?:i18n|label)="(\w+)"', (web / "index.html").read_text())
+        keys += re.findall(r"tr\('(\w+)'", (web / "app.js").read_text())
+        self.assertFalse(set(keys) - MESSAGES.keys())
+
+    def test_initial_language(self):
+        self.assertEqual(Options().language, "fr")
+        for invalid in ("", "de", "auto", None):
+            with self.assertRaises(ValueError):
+                Options(language=invalid)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "options.json"
+            path.write_text('{"language":"en"}')
+            self.assertEqual(Options.load(path).language, "en")
+            path.write_text('{"internet_probe":"tcp"}')
+            self.assertEqual(Options.load(path).language, "fr")
+        with self.assertRaisesRegex(ValueError, "gateway must be"):
+            Options(gateway="bad", language="en")
+
+    def test_language_change_after_restart(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "history.sqlite3"
+            db = History(path, Options(language="en"))
+            db.record(100, -1, -1, 5)
+            marker = db.mark(101)
+            self.assertEqual(marker["title"], "Beyond the router")
+            db.record(190, 3, 5, 1)
+            view = db.snapshot(190, 300)
+            self.assertEqual(view["config"]["language"], "en")
+            self.assertEqual(view["origin"]["code"], "upstream")
+            db.close()
+            db = History(path, Options(language="fr"))
+            self.addCleanup(db.close)
+            view = db.snapshot(190, 300)
+            self.assertEqual(view["origin"]["title"], "Au-delà de la box")
+            self.assertEqual(view["events"][0], dict(marker, title=view["origin"]["title"],
+                                                     detail=view["origin"]["detail"]))
+            self.assertEqual(json.loads(db.db.execute("SELECT report FROM markers").fetchone()[0]), marker)
+
+    def test_old_reports_translate_without_rewriting_history(self):
+        db = History(":memory:", Options(language="en"))
+        self.addCleanup(db.close)
+        for i, (title, code) in enumerate(LEGACY_TITLES.items()):
+            raw = json.dumps(dict(kind="marker", t=i, title=title, detail="Original", samples=50, lost=3, peak=9))
+            db.db.execute("INSERT INTO markers VALUES(?, ?)", (i, raw))
+            report = db.mark(i + 1)  # A repeated click returns the old report.
+            self.assertEqual(report["code"], code)
+            self.assertEqual(report["title"], MESSAGES[code + ".title"]["en"])
+            self.assertEqual(report["detail"], MESSAGES[code + ".detail"]["en"])
+            self.assertEqual(db.db.execute("SELECT report FROM markers WHERE t=?", (i,)).fetchone()[0], raw)
+        events = db.snapshot(200, 300)["events"]
+        self.assertEqual({e["code"] for e in events}, set(LEGACY_TITLES.values()))
+        self.assertTrue(all((e["samples"], e["lost"], e["peak"]) == (50, 3, 9) for e in events))
+        unknown = {"title": "Original", "detail": "Old description"}
+        self.assertEqual(read_report(json.dumps(unknown), "en"), unknown)
 
 class ProbeTests(unittest.TestCase):
     def test_best(self):

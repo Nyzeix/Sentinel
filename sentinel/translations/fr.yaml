@@ -1,4 +1,7 @@
 configuration:
+  language:
+    name: Langue par défaut
+    description: Choisis fr (français) ou en (anglais). Sur le tableau de bord, FR ou EN change la langue immédiatement dans ce navigateur.
   gateway:
     name: Adresse de la box
     description: IPv4 de la passerelle du réseau local. Laisser « off » pour désactiver son ping.

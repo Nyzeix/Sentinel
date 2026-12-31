@@ -11,6 +11,8 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
+from i18n import LANGUAGES, translate
+
 
 @dataclass(frozen=True)
 class Options:
@@ -20,10 +22,13 @@ class Options:
     dns_server: str = "auto"
     internet_probe: str = "ping"
     latency_alert_ms: int = 100
+    language: str = "fr"
 
     def __post_init__(self):
+        if self.language not in LANGUAGES:
+            raise ValueError("language: fr | en")
         if self.internet_probe not in ("ping", "tcp") or not 10 <= self.latency_alert_ms <= 700:
-            raise ValueError("Mode de test ou seuil de latence invalide")
+            raise ValueError(translate(self.language, "invalidProbe"))
         for key, allowed in (("gateway", ("off",)), ("dns_server", ("off", "auto")),
                              ("target_a", ()), ("target_b", ())):
             value = getattr(self, key)
@@ -33,9 +38,9 @@ class Options:
                     if ip.is_multicast or ip.is_unspecified or int(ip) == 0xffffffff:
                         raise ValueError
                 except ValueError:
-                    raise ValueError(f"{key} doit être une adresse IPv4 unicast") from None
+                    raise ValueError(translate(self.language, "invalidAddress", key=key)) from None
         if self.target_a == self.target_b:
-            raise ValueError("Les deux cibles doivent être différentes")
+            raise ValueError(translate(self.language, "duplicateTargets"))
 
     @classmethod
     def load(cls, path):
@@ -118,8 +123,7 @@ def monitor(options, db, stop):
             values = [f.result() if f else None for f in (a, b, lan, dns)]
             fault = None in values[:2] or (lan is not None and values[2] is None)
             if fault != last_fault:
-                logging.warning("Sonde non exécutable, vérifier ping et NET_RAW." if fault
-                                else "Sondes de nouveau disponibles.")
+                logging.warning(translate(options.language, "probeFault" if fault else "probeReady"))
                 last_fault = fault
             db.record(ts, *values)
             # Keep a fixed cadence instead of adding scheduler delays to each tick.

@@ -1,11 +1,66 @@
 'use strict';
 
 const $ = id => document.getElementById(id);
+const languageKey = 'sentinel.language';
+let messages, language, defaultLanguage, locale;
+let stale = false, feedbackReport;
+
+function tr(key, values = {}) {
+  return messages[key][language].replace(/\{(\w+)\}/g, (_, name) => values[name]);
+}
+
+function diagnostic(report, field) {
+  // Unknown legacy reports still have their original plain text.
+  const key = report.code + '.' + field;
+  return messages[key] ? tr(key) : report[field];
+}
+
+function setLanguage(next) {
+  language = next;
+  locale = language === 'fr' ? 'fr-FR' : 'en-US';
+  document.documentElement.lang = language;
+  document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = tr(el.dataset.i18n));
+  document.querySelectorAll('[data-label]').forEach(el => el.setAttribute('aria-label', tr(el.dataset.label)));
+  document.querySelectorAll('[data-language]').forEach(button => {
+    button.disabled = false;
+    button.title = button.getAttribute('aria-label') +
+      (button.dataset.language === defaultLanguage ? ' · ' + tr('defaultLanguage') : '');
+  });
+  activate('language', language);
+  if (snapshot) render();
+  else {
+    $('state').textContent = tr('connecting');
+    $('coverage').textContent = tr('waiting');
+    $('reason').textContent = tr('analyzing');
+  }
+  if (stale) showStale();
+  if (!$('feedback').hidden) renderFeedback();
+}
+
+function useDefault(value) {
+  defaultLanguage = value;
+  let override;
+  try {
+    override = localStorage.getItem(languageKey);
+    if (override === value) localStorage.removeItem(languageKey);
+  } catch { /* Storage may be blocked in Ingress. */ }
+  setLanguage(['en','fr'].includes(override) ? override : defaultLanguage);
+}
+
+document.querySelectorAll('[data-language]').forEach(button => button.onclick = () => {
+  const next = button.dataset.language;
+  try {
+    if (next === defaultLanguage) localStorage.removeItem(languageKey);
+    else localStorage.setItem(languageKey, next);
+  } catch { /* Keep the selection for this page even without storage. */ }
+  setLanguage(next);
+});
+
 const fmt = (val, digits = 1) => val == null ? '—' :
-  val.toLocaleString('fr-FR', {maximumFractionDigits: digits});
-const time = (t, seconds = true) => new Date(t * 1000).toLocaleTimeString('fr-FR',
-  {hour:'2-digit', minute:'2-digit', ...(seconds ? {second:'2-digit'} : {})});
-const date = t => new Date(t * 1000).toLocaleDateString('fr-FR', {day:'2-digit', month:'2-digit'});
+  val.toLocaleString(locale, {maximumFractionDigits: digits});
+const time = (t, seconds = true) => new Date(t * 1000).toLocaleTimeString(locale,
+  {hour:'2-digit', minute:'2-digit', hourCycle:'h23', ...(seconds ? {second:'2-digit'} : {})});
+const date = t => new Date(t * 1000).toLocaleDateString(locale, {day:'2-digit', month:'2-digit'});
 const duration = value => value == null ? '—' : value < 60 ? value + ' s' :
   value < 3600 ? Math.floor(value/60) + ' min ' + value%60 + ' s' :
   Math.floor(value/3600) + ' h ' + Math.floor(value%3600/60) + ' min';
@@ -39,12 +94,10 @@ function incidentDuration(seconds) {
 
 function render() {
   const d = snapshot, c = d.config;
-  $('state').textContent = {
-    up:'Réseau stable', warn:'Réseau à vérifier', down:'Cibles injoignables', unknown:'Mesure indisponible'
-  }[d.state];
+  $('state').textContent = tr('state.' + d.state);
   $('state').dataset.status = d.state;
   $('mark').disabled = marking;
-  $('coverage').textContent = duration(d.samples) + ' de mesures';
+  $('coverage').textContent = tr('coverage', {duration:duration(d.samples)});
   // A single missed second must not disappear behind a rounded 100%.
   const rate = d.availability;
   metric('availability', rate < 100 && rate > 99.995 ? '< 100' : fmt(rate, 2), '%');
@@ -52,15 +105,14 @@ function render() {
   metric('mean', fmt(d.mean), 'ms');
   incidentDuration(d.longest);
   const o = d.origin;
-  const recent = o.kind === 'outage' ? 'Coupure à ' + time(o.t) : 'Dernière minute';
-  $('reason-label').textContent = d.ongoing ? 'Incident en cours' : recent;
-  $('reason').textContent = o.title;
-  $('detail').textContent = d.state === 'unknown' ? 'Pas de mesure récente exploitable. Vérifie le journal de Sentinel.' :
-    d.ongoing && rate === 0 ? 'Aucune réponse Internet depuis le début des mesures. Vérifie la connectivité et essaie le mode TCP si les pings sont filtrés.' :
-    o.detail;
+  const recent = o.kind === 'outage' ? tr('outageTime', {time:time(o.t)}) : tr('lastMinute');
+  $('reason-label').textContent = d.ongoing ? tr('activeIncident') : recent;
+  $('reason').textContent = diagnostic(o, 'title');
+  $('detail').textContent = d.state === 'unknown' ? tr('noRecent') :
+    d.ongoing && rate === 0 ? tr('neverUp') : diagnostic(o, 'detail');
   $('live').textContent = d.last ? time(d.last) : '—';
   const probes = [
-    ['lan', 'wifi', 'Box', c.gateway],
+    ['lan', 'wifi', tr('router'), c.gateway],
     ['a', 'globe', 'Internet 1', c.target_a],
     ['b', 'globe', 'Internet 2', c.target_b],
     ['dns', 'dns', 'DNS', c.dns_server]
@@ -71,10 +123,10 @@ function render() {
     el.className = 'probe';
     el.innerHTML = glyph(icon) + '<div><b></b><small></small></div><strong></strong>';
     el.querySelector('b').textContent = name;
-    el.querySelector('small').textContent = ip === 'off' ? 'Désactivé' : ip === 'auto' ? 'Automatique' : ip;
+    el.querySelector('small').textContent = ip === 'off' || ip === 'auto' ? tr(ip) : ip;
     const label = el.querySelector('strong');
-    label.textContent = ip === 'off' ? (key === 'lan' ? 'À configurer' : '—') :
-      value === null ? '—' : value < 0 ? 'Sans réponse' : fmt(value) + ' ms';
+    label.textContent = ip === 'off' ? (key === 'lan' ? tr('configure') : '—') :
+      value === null ? '—' : value < 0 ? tr('noReply') : fmt(value) + ' ms';
     if (value !== null && ip !== 'off') label.dataset.status =
       value < 0 ? 'down' : value >= c.latency_alert_ms ? 'warn' : 'up';
     $('probes').append(el);
@@ -97,22 +149,21 @@ function journal() {
     item.open = open.has(item.id);
     item.innerHTML = '<summary class="event-line">' + glyph(marker ? 'flag' : 'loss') +
       '<b></b><small></small><time></time></summary><p><b></b> <span></span></p><p></p>';
-    item.querySelector('b').textContent = marker ? 'Lag signalé' :
-      (event.ongoing ? 'En cours' : event.duration <= 60 ? 'Microcoupure' : 'Coupure') + ' · ' + duration(event.duration);
-    item.querySelector('small').textContent = event.title;
+    item.querySelector('b').textContent = marker ? tr('reported') :
+      tr(event.ongoing ? 'ongoing' : event.duration <= 60 ? 'shortOutage' : 'outage') + ' · ' + duration(event.duration);
+    const title = diagnostic(event, 'title');
+    item.querySelector('small').textContent = title;
     item.querySelector('time').textContent = date(event.t) + ' · ' + time(event.t);
-    item.querySelector('p b').textContent = event.title + '.';
-    item.querySelector('p span').textContent = event.detail;
+    item.querySelector('p b').textContent = title + '.';
+    item.querySelector('p span').textContent = diagnostic(event, 'detail');
     item.lastChild.textContent = marker ?
-      'Minute précédente · ' + event.samples + ' s mesurées · ' + event.lost + ' s sans réponse' +
-        (event.peak == null ? '' : ' · Pic à ' + fmt(event.peak) + ' ms') :
-      'Début à ' + time(event.t) + ' · ' + duration(event.duration) + ' sans réponse simultanée des deux cibles.';
+      tr('previousMinute', event) + (event.peak == null ? '' : ' · ' + tr('peak', {value:fmt(event.peak)})) :
+      tr('outageSummary', {time:time(event.t), duration:duration(event.duration)});
     box.append(item);
   }
   if (!box.childElementCount) {
     box.innerHTML = '<p class="empty"></p>';
-    box.firstChild.textContent = kind === 'marker' ? 'Aucun lag signalé depuis 30 jours.' :
-      kind === 'outage' ? 'Aucune coupure mesurée sur 24 h.' : 'Aucune coupure ni aucun signalement pour le moment.';
+    box.firstChild.textContent = tr('empty.' + kind);
   }
   if (focused && $(focused)) $(focused).querySelector('summary').focus({preventScroll:true});
   box.scrollTop = pos;
@@ -199,11 +250,11 @@ function draw() {
   const i = Math.max(0, Math.min(299, Math.round((selected-left)/(right-left)*299)));
   const row = d.series.find(r => r[0] === i);
   const parts = [time(d.first + i*d.step)];
-  if (!row || !row[4]) parts.push('Sans mesure');
+  if (!row || !row[4]) parts.push(tr('noData'));
   else {
-    parts.push(row[1] === null ? 'Coupure' : fmt(row[1]) + ' ms');
+    parts.push(row[1] === null ? tr('outage') : fmt(row[1]) + ' ms');
     if (d.step > 1 && row[1] !== null) parts.push('max ' + fmt(row[2]) + ' ms');
-    if (row[3]) parts.push(row[3] + ' s de perte');
+    if (row[3]) parts.push(tr('lost', {seconds:row[3]}));
   }
   const label = parts.join(' · ');
   line(x(i),top,x(i),bottom,'mute');
@@ -216,10 +267,17 @@ function draw() {
   lines.forEach((s,j) => ctx.fillText(s,xx+width/2,16+j*16,width-12));
 }
 
-function flash(text, error = false) {
+function renderFeedback() {
+  const r = feedbackReport;
+  $('feedback').textContent = r ? tr('saved', {time:time(r.t)}) + ' · ' +
+    diagnostic(r, 'title') + '. ' + diagnostic(r, 'detail') : tr('failed');
+}
+
+function flash(report) {
   clearTimeout(feedbackTimer);
-  $('feedback').textContent = text;
-  $('feedback').classList.toggle('error', error);
+  feedbackReport = report;
+  renderFeedback();
+  $('feedback').classList.toggle('error', !report);
   $('feedback').hidden = false;
   feedbackTimer = setTimeout(() => $('feedback').hidden = true, 11000);
 }
@@ -230,17 +288,30 @@ async function request(path, opts = {}) {
   return reply.json();
 }
 
+function showStale() {
+  stale = true;
+  $('state').textContent = messages ? tr('stale') : 'Connexion impossible / Connection failed';
+  $('state').dataset.status = 'down';
+}
+
 async function refresh() {
   const seq = ++sequence;
   try {
+    if (!messages) {
+      const bundle = await request('translations');
+      if (seq !== sequence) return;
+      messages = bundle.messages;
+      useDefault(bundle.language);
+    }
     const data = await request('view/' + span);
     if (seq !== sequence) return;
+    stale = false;
     snapshot = data;
-    render();
+    if (data.config.language !== defaultLanguage) useDefault(data.config.language);
+    else render();
   } catch {
     if (seq !== sequence) return;
-    $('state').textContent = 'Données non actualisées';
-    $('state').dataset.status = 'down';
+    showStale();
   }
 }
 
@@ -252,13 +323,13 @@ $('mark').onclick = async () => {
   $('mark').disabled = marking = true;
   try {
     const r = await request('mark',{method:'POST',headers:{'X-Sentinel':'mark'}});
-    flash('Lag enregistré à ' + time(r.t) + ' · ' + r.title + '. ' + r.detail);
+    flash(r);
     kind = 'all'; activate('kind',kind);
     await refresh();
     const item = $('marker'+r.t);
     if (item) { item.open = true; $('events').scrollTop = 0; }
   } catch {
-    flash('Enregistrement non confirmé. Vérifie le journal avant de réessayer.',true);
+    flash(null);
   } finally {
     setTimeout(() => $('mark').disabled = marking = false,3000);
   }

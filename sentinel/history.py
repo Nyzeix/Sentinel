@@ -3,8 +3,9 @@ import json
 import sqlite3
 import threading
 
+from i18n import diagnosis, read_report
+
 DAY = 86400
-STABLE = "Aucune anomalie mesurée"
 
 
 def best(a, b):
@@ -14,40 +15,35 @@ def best(a, b):
     return -1 if a == b == -1 else None
 
 
-def explain(rows, threshold, lan_seen):
+def explain(rows, threshold, lan_seen, language):
     """Only make claims supported by simultaneous observations."""
     valid = [r for r in rows if r["rtt"] is not None]
     lost = [r for r in valid if r["rtt"] < 0]
     peak = max((r["rtt"] for r in valid if r["rtt"] >= 0), default=None)
     if not valid:
-        title, detail = "Mesure indisponible", "Aucun test Internet exploitable sur cette période."
+        code = "unavailable"
     elif lost:
         if lan_seen and any(r["lan"] == -1 for r in lost):
-            title = "Réseau local ou box"
-            detail = "La box et les deux cibles Internet ont manqué au moins une réponse simultanément."
+            code = "localOutage"
         elif all(r["lan"] is not None and r["lan"] >= 0 for r in lost):
-            title = "Au-delà de la box"
-            detail = "La box répondait pendant les pertes vers les deux cibles. Le trajet Internet est à vérifier."
+            code = "upstream"
         else:
-            title = "Origine indéterminée"
-            detail = "Les deux cibles ont manqué une réponse. Il manque un témoin local fiable pour isoler la panne."
+            code = "uncertain"
     elif peak is not None and peak >= threshold:
         local = any(r["rtt"] >= threshold and r["lan"] is not None
                     and r["lan"] >= threshold for r in valid)
-        title = "Latence locale élevée" if local else "Pic de latence Internet"
-        detail = ("Le ping de la box a également augmenté." if local else
-                  "Le seuil a été atteint sans perte simultanée des deux cibles.")
+        code = "localLatency" if local else "internetLatency"
     elif any(r["dns"] == -1 for r in rows):
-        title, detail = "DNS à vérifier", "Le test DNS a échoué alors que les cibles Internet répondaient."
+        code = "dns"
     elif any(r["a"] == -1 or r["b"] == -1 for r in valid):
-        title, detail = "Perte sur une seule cible", "L’autre cible a répondu. Aucune coupure générale confirmée."
+        code = "singleTarget"
     elif any(r["lan"] == -1 for r in valid):
-        title, detail = "Ping de la box à vérifier", "Internet répond. Vérifie l’adresse de la box et sa réponse au ping."
+        code = "routerPing"
     elif len(valid) < len(rows):
-        title, detail = "Données incomplètes", "Une partie des tests n’a pas pu être exécutée."
+        code = "incomplete"
     else:
-        title, detail = STABLE, "Le trajet depuis le Pi semble stable. Un gel limité au PC reste possible."
-    return dict(title=title, detail=detail, samples=len(valid), lost=len(lost), peak=peak)
+        code = "stable"
+    return dict(**diagnosis(code, language), samples=len(valid), lost=len(lost), peak=peak)
 
 
 class History:
@@ -89,13 +85,13 @@ class History:
         if lan_seen is None:
             lan_seen = self.db.execute("SELECT 1 FROM samples WHERE lan >= 0 AND t BETWEEN ? AND ? LIMIT 1",
                                        (end - DAY + 1, end)).fetchone()
-        return explain(rows, self.options.latency_alert_ms, bool(lan_seen))
+        return explain(rows, self.options.latency_alert_ms, bool(lan_seen), self.options.language)
 
     def mark(self, now):
         with self.lock:
             prev = self.db.execute("SELECT t,report FROM markers ORDER BY t DESC LIMIT 1").fetchone()
             if prev and 0 <= now - prev["t"] < 3:
-                return json.loads(prev["report"])
+                return read_report(prev["report"], self.options.language)
             # The current second's probes can still be in flight.
             report = dict(t=now, kind="marker", **self._explain(now - 60, now - 1))
             self.db.execute("INSERT OR REPLACE INTO markers VALUES(?, ?)", (now, json.dumps(report)))
@@ -145,9 +141,9 @@ class History:
         markers = db.execute("""
             SELECT report FROM markers WHERE t BETWEEN ? AND ? ORDER BY t DESC LIMIT 50
         """, (now - 30 * DAY + 1, now)).fetchall()
-        events.extend(json.loads(row["report"]) for row in markers)
+        events.extend(read_report(row["report"], self.options.language) for row in markers)
         origin = self._explain(now - 59, now, stats["first_lan"] is not None)
-        if current or (outages and origin["title"] == STABLE):
+        if current or (outages and origin["code"] == "stable"):
             origin = events[0]
         events.sort(key=lambda e: e["t"], reverse=True)
         latest = db.execute("SELECT * FROM samples WHERE t BETWEEN ? AND ? ORDER BY t DESC LIMIT 1",

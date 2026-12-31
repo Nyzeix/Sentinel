@@ -1,3 +1,8 @@
+## 1.2.0
+
+- Choose French or English at setup and switch instantly on the dashboard.
+- Read past reports in either language without changing saved data.
+
 ## 1.1.2
 
 - Added English documentation, setup tips and dashboard help.

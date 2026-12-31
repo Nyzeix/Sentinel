@@ -2,18 +2,21 @@
 
 ## Get started
 
-1. [Install Sentinel](https://github.com/Nyzeix/Sentinel#install) and select **Start → Open Web UI**.
-2. Check that both internet targets respond.
+1. [Install Sentinel](https://github.com/Nyzeix/Sentinel#install), choose a language in **Configuration** and save.
+2. Select **Start → Open Web UI**. Check that both internet targets respond.
 3. Notice lag? Press the **flag button** at the top right. The latest log entry shows peak latency, missed replies and a possible cause for the previous minute.
 
 Sentinel measures from Home Assistant. If only your laptop lags, test from it at the same time.
 
 ## Settings
 
+Select **FR** or **EN** on the dashboard to switch instantly in this browser. Select the default language to follow the app setting again.
+
 Edit **Configuration**, save and restart Sentinel. This preserves existing measurements.
 
 | Setting | Default | What to enter |
 | --- | --- | --- |
+| Default language | `fr` | `fr` for French or `en` for English. |
 | Router address | `off` | The IPv4 gateway used by Home Assistant, if it answers pings. |
 | First internet target | `1.1.1.1` | An IPv4 address that responds to the selected test. |
 | Second internet target | `8.8.8.8` | A different IPv4 address. |

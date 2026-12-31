@@ -16,7 +16,8 @@ if sys.argv[1:] == ["--offline"]:
     # Native GitHub runners use --network none. Both probes stay on loopback.
     Path("/data").mkdir(exist_ok=True)
     with Path("/data/options.json").open("x") as options:
-        json.dump({"target_a": "127.0.0.1", "target_b": "127.0.0.2", "dns_server": "off"}, options)
+        json.dump({"target_a": "127.0.0.1", "target_b": "127.0.0.2", "dns_server": "off",
+                   "language": "en"}, options)
 
 
 def query(path, method="GET", headers=None, status=200):
@@ -59,6 +60,7 @@ def terminate(proc):
 print(platform.machine())
 proc = launch(False)
 query("/", status=403)
+query("/api/translations", status=403)
 query("/api/mark", "POST", {"X-Sentinel":"mark"}, status=403)
 terminate(proc)
 with sqlite3.connect("/data/sentinel.sqlite3") as db:
@@ -73,9 +75,15 @@ for font in ("space-grotesk", "jetbrains-mono"):
     assert query(f"/fonts/{font}.woff2").startswith(b"wOF2")
 query("/api/mark", "POST", status=403)
 before = json.loads(query("/api/view/300"))
+catalogue = json.loads(query("/api/translations"))
+assert catalogue["language"] == before["config"]["language"]
+assert catalogue["messages"]["uptime"] == {"fr": "Disponibilité Internet", "en": "Internet uptime"}
+if sys.argv[1:] == ["--offline"]:
+    assert catalogue["language"] == "en"
 print("Live tests", before["state"], before["probes"])
 marker = json.loads(query("/api/mark", "POST", {"X-Sentinel":"mark"}))
 assert marker["samples"] > 0
+assert marker["title"] == catalogue["messages"][marker["code"] + ".title"][catalogue["language"]]
 terminate(proc)
 
 proc = launch(True)
