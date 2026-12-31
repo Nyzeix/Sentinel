@@ -66,28 +66,47 @@ async function run() {
     async function check(name) {
       await page.waitForTimeout(100);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),name);
-      const measurements = await page.evaluate(()=>{
-        const cards = [...document.querySelectorAll('.metrics article')];
-        return cards.map(card=>{
-          const css = getComputedStyle(card);
-          const cut = parseFloat(css.getPropertyValue('--cut'));
-          const bounds = card.getBoundingClientRect();
-          const inside = (x,y)=>card.contains(document.elementFromPoint(bounds.left+x,bounds.top+y));
-          // On both diagonals the change from outside to inside must occur at x+y=cut.
-          const symmetric = [0.25,0.5,0.75].every(f=>{
-            const x=cut*f,y=cut-x;
-            return !inside(x,y-2) && inside(x,y+2) &&
-              !inside(bounds.width-x,bounds.height-y+2) && inside(bounds.width-x,bounds.height-y-2);
-          });
-          return {cut, symmetric, square:inside(2,bounds.height-2)&&inside(bounds.width-2,2),
-                  fits:card.scrollWidth <= card.clientWidth};
-        });
+      const failures = await page.evaluate(()=>{
+        const issues = [], top = scrollY;
+        const large = innerWidth <= 560 ? 12 : 16;
+        const control = innerWidth <= 460 ? 8 : 10;
+        const groups = [
+          ['.metrics article',4,large], ['.panel',3,large], ['#mark',1,control],
+          ['.languages',1,control], ['.panel .tabs',2,8], ['.tabs button',8,6],
+          ['#feedback:not([hidden])',document.getElementById('feedback').hidden ? 0 : 1,12]
+        ];
+        for (const [selector,count,cut] of groups) {
+          const elements = document.querySelectorAll(selector);
+          if (elements.length !== count) issues.push(selector+' count');
+          for (const el of elements) {
+            el.scrollIntoView({block:'nearest',behavior:'instant'});
+            const b = el.getBoundingClientRect();
+            const inside = (x,y)=>el.contains(document.elementFromPoint(b.left+x,b.top+y));
+            // Both diagonals must cross x+y=cut, measured from opposite corners.
+            const symmetric = [0.25,0.5,0.75].every(f=>{
+              const x=cut*f,y=cut-x;
+              return !inside(x,y-2) && inside(x,y+2) &&
+                !inside(b.width-x,b.height-y+2) && inside(b.width-x,b.height-y-2);
+            });
+            if (!symmetric || !inside(2,b.height-2) || !inside(b.width-2,2))
+              issues.push(selector+' corners '+el.className);
+            if (el.scrollWidth > el.clientWidth) issues.push(selector+' overflow');
+          }
+        }
+        scrollTo(0,top);
+        return issues;
       });
-      assert.deepEqual(measurements,Array(4).fill({cut:page.viewportSize().width<=560?12:16,
-        symmetric:true,square:true,fits:true}),name+' chamfers');
+      assert.deepEqual(failures,[],name+' chamfers and fit');
       if (target) await page.screenshot({path:path.join(target,name+'.png'),fullPage:true});
     }
     await check('desktop');
+    // Clipped controls need a visible keyboard focus indicator inside the cut.
+    for (const selector of ['[data-language="fr"]','[data-language="en"]','#mark','[data-span="300"]']) {
+      await page.keyboard.press('Tab');
+      assert.ok(await page.locator(selector).evaluate(el=>el.matches(':focus-visible') &&
+        getComputedStyle(el,'::before').backgroundColor === getComputedStyle(el).color &&
+        getComputedStyle(el,'::after').backgroundColor === getComputedStyle(el).backgroundColor),selector);
+    }
     await switchTo('en');
     assert.equal(await page.textContent('#reason'), 'Beyond the router');
     await check('desktop-en');

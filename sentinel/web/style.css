@@ -85,43 +85,50 @@ header {padding-bottom:20px;border-bottom:1px solid var(--line)}
 [data-status=down],.error {color:var(--red)}
 button {
   cursor:pointer;font:inherit;color:inherit;background:transparent;
-  justify-content:center;gap:8px;border:0;border-radius:8px;font-weight:500;
+  justify-content:center;gap:8px;border:0;border-radius:0;font-weight:500;
   transition:background-color var(--ease),color var(--ease),transform var(--ease);
 }
-button:focus-visible,summary:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+summary:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
 button:disabled {opacity:.68;cursor:wait}
-#mark {background:var(--action);color:var(--on-action);min-height:44px;padding:8px 20px;font-weight:600}
+#mark {--cut:10px;background:var(--action);color:var(--on-action);min-height:44px;padding:8px 20px;font-weight:600}
 #mark:enabled:hover {background:color-mix(in srgb,var(--action) 90%,var(--ink))}
 #mark:enabled:active {transform:scale(.98)}
-#feedback {margin-top:16px;padding:12px 16px;border:1px solid var(--line);border-left:2px solid var(--flag);background:var(--paper)}
-#feedback.error {border-left-color:var(--red)}
+#feedback {--cut:12px;--cut-edge:var(--flag);margin-top:16px;padding:12px 16px}
+#feedback.error {--cut-edge:var(--red)}
 .section-title {margin:24px 0 12px}
 #coverage,#live,.event time,.probe small {font:400 12px/16px var(--mono);color:var(--mute)}
 .metrics,.middle {display:grid;gap:16px}
 .metrics {grid-template-columns:repeat(4,minmax(0,1fr))}
 
-/* One cut depth for both axes at each opposing corner. The outline follows
-   the same polygon inset by one pixel, including across both diagonals. */
-.metrics article {
+/* One depth on both axes keeps the opposing cuts equal and at 45 degrees. */
+:where(.metrics article, .panel, .tabs, button, #feedback) {
   --cut:16px;
-  --tip:calc(var(--cut) + 8px);
   --shape:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),
                   calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));
   position:relative;isolation:isolate;clip-path:var(--shape);
-  display:flex;flex-direction:column;justify-content:space-between;gap:12px;
-  padding:20px 24px;
-  background:var(--rim);
 }
-.metrics article::before,.metrics article::after {
-  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-}
-.metrics article::before {
+:where(.metrics article, .panel, .tabs, #feedback) {
+  --tip:calc(var(--cut) + 8px);
   --edge:linear-gradient(var(--cut-edge) 0 0);
-  background:var(--edge) top left,var(--edge) bottom right;
+  background:var(--edge) top left,var(--edge) bottom right var(--rim);
   background-size:var(--tip) var(--tip);
   background-repeat:no-repeat;
 }
-.metrics article::after {inset:1px;background:var(--paper);clip-path:var(--shape)}
+:where(.metrics article, .panel, .tabs, #feedback)::after {
+  content:"";position:absolute;inset:1px;z-index:-1;pointer-events:none;
+  background:var(--surface,var(--paper));clip-path:var(--shape);
+}
+/* An outer focus outline would be clipped along with the corners. */
+button:focus-visible {outline:2px solid transparent;outline-offset:-4px}
+button:focus-visible::before,button:focus-visible::after {
+  content:"";position:absolute;inset:2px;z-index:-1;pointer-events:none;
+  background:currentColor;clip-path:var(--shape);
+}
+button:focus-visible::after {inset:4px;background:inherit}
+.metrics article {
+  display:flex;flex-direction:column;justify-content:space-between;gap:12px;
+  padding:20px 24px;
+}
 article span {font-weight:500;color:var(--secondary)}
 article strong {
   display:flex;align-items:baseline;gap:8px;
@@ -142,14 +149,17 @@ article strong.compound small:not(:last-child) {margin-right:4px}
 }
 
 .middle {grid-template-columns:minmax(0,2fr) minmax(292px,1fr)}
-.panel {min-width:0;padding:20px 24px;background:var(--paper);border:1px solid var(--line);border-radius:8px}
+.panel {min-width:0;padding:20px 24px}
 .row {min-height:36px}
-.tabs {background:var(--bg);border:1px solid var(--line);border-radius:8px;gap:2px;padding:2px}
-.tabs button {min-height:32px;font-size:13px;padding:4px 12px;color:var(--secondary);white-space:nowrap;border-radius:6px}
-.tabs button[aria-pressed=true] {background:var(--paper);box-shadow:inset 0 0 0 1px var(--rim);color:var(--accent)}
+.tabs {--surface:var(--bg);--cut:8px;--tip:calc(var(--cut) + 4px);gap:2px;padding:3px}
+.tabs button {
+  --cut:6px;min-height:32px;font-size:13px;padding:4px 12px;
+  color:var(--secondary);background:var(--bg);white-space:nowrap;
+}
+.tabs button[aria-pressed=true] {background:color-mix(in srgb,var(--accent) 14%,var(--paper));color:var(--accent)}
 .tabs button[aria-pressed=false]:hover {background:var(--raised);color:var(--ink)}
+.languages {--cut:10px;padding:4px}
 .languages button {font:500 13px/18px var(--mono);min-width:40px;min-height:36px;padding:4px 8px}
-.languages button[aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--cut-edge)}
 .graph {display:flex;flex-direction:column}
 .plot {height:216px;flex:auto;min-width:0;position:relative;margin:16px 0 12px}
 canvas {position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:crosshair}
@@ -229,7 +239,8 @@ canvas {position:absolute;inset:0;width:100%;height:100%;display:block;touch-act
   .state::before {width:6px;height:6px;flex:none}
   #mark {flex:none;min-height:44px;gap:8px;padding:8px 12px;font-size:13px}
   .metrics,.middle {gap:12px}
-  .metrics article {--cut:12px;padding:16px;gap:8px}
+  .metrics article,.panel {--cut:12px}
+  .metrics article {padding:16px;gap:8px}
   article span {font-size:12px;line-height:16px}
   article strong {font-size:28px;line-height:32px;gap:4px}
   article strong small {font-size:15px;line-height:20px}
@@ -256,6 +267,7 @@ canvas {position:absolute;inset:0;width:100%;height:100%;display:block;touch-act
   .event p,.event p:last-child {padding-left:4px;padding-right:4px}
 }
 @media(max-width:460px) {
+  #mark,.languages {--cut:8px}
   #mark [data-i18n=report] {display:none}
   #mark [data-i18n=shortReport] {display:inline}
   #mark {padding:8px 10px;gap:6px}

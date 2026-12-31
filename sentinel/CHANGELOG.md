@@ -1,3 +1,7 @@
+## 1.2.1
+
+- Matched the panels, filters, language switch and lag button to the dashboard’s angled corners.
+
 ## 1.2.0
 
 - Choose French or English at setup and switch instantly on the dashboard.
