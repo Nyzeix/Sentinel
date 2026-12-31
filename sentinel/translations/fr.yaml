@@ -1,0 +1,19 @@
+configuration:
+  gateway:
+    name: Adresse de la box
+    description: IPv4 de la passerelle du réseau local. Laisser « off » pour désactiver son ping.
+  target_a:
+    name: Première cible Internet
+    description: IPv4 qui répond au test choisi (1.1.1.1 par défaut).
+  target_b:
+    name: Deuxième cible Internet
+    description: IPv4 distincte de la première (8.8.8.8 par défaut).
+  dns_server:
+    name: Serveur DNS
+    description: « auto » pour le résolveur du conteneur, une IPv4 pour tester ce serveur ou « off » pour désactiver le test.
+  internet_probe:
+    name: Test Internet
+    description: « ping » pour ICMP ou « tcp » pour une connexion sur le port 443 si les pings sont filtrés.
+  latency_alert_ms:
+    name: Seuil de latence (ms)
+    description: Alerte si la meilleure des deux mesures Internet atteint ce seuil (10 à 700 ms).

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sentinel · Réseau</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
+    <symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V4c6-5 8 4 15 0v11c-7 4-9-5-15 0"/></symbol>
+    <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+    <symbol id="loss" viewBox="0 0 24 24"><path d="M4 4l16 16M2 8q2-2 4-2m4-1q6-1 12 3M5 12q3-3 6-2m4 0 4 2M8.5 16q3-3 7 0M12 20v.2"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 13V9m-2-7h4m4 5 2-2"/></symbol>
+    <symbol id="lens" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M6 10h2l1-2 2 4 1-2h2"/></symbol>
+    <symbol id="wifi" viewBox="0 0 24 24"><path d="M2 8q10-8 20 0M5 12q7-6 14 0M8.5 16q3.5-3 7 0M12 20v.2"/></symbol>
+    <symbol id="dns" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.2M7 17h.2"/></symbol>
+  </svg>
+  <main>
+    <header>
+      <div class="brand"><div class="logo"><svg><use href="#pulse"/></svg></div>
+        <div><h1>Sentinel</h1><div id="state" class="state">Connexion…</div></div>
+      </div>
+      <button id="mark" disabled><svg><use href="#flag"/></svg>Je viens de laguer</button>
+    </header>
+    <div role="status" id="feedback" hidden></div>
+    <div class="section-title"><h2>Dernières 24 h</h2><span id="coverage">En attente des mesures</span></div>
+    <section class="metrics" aria-label="Indicateurs sur 24 heures">
+      <article><div><svg><use href="#globe"/></svg>Disponibilité Internet</div><strong id="availability">—</strong></article>
+      <article><div><svg><use href="#loss"/></svg>Microcoupures</div><strong id="micro">—</strong></article>
+      <article><div><svg><use href="#pulse"/></svg>Latence moyenne</div><strong id="mean">—</strong></article>
+      <article><div><svg><use href="#clock"/></svg>Incident le plus long</div><strong id="longest">—</strong></article>
+    </section>
+    <section class="diagnosis">
+      <svg><use href="#lens"/></svg>
+      <div><h3 id="reason-label">Origine probable</h3><b id="reason">Analyse en cours…</b><p id="detail"></p></div>
+    </section>
+    <div class="middle">
+      <section class="panel graph">
+        <div class="row"><h2>Latence Internet</h2><div class="tabs" aria-label="Période du graphique">
+          <button data-span="300" aria-pressed="true">5 min</button><button data-span="3600" aria-pressed="false">1 h</button><button data-span="86400" aria-pressed="false">24 h</button>
+        </div></div>
+        <div class="plot"><canvas id="chart" role="img" aria-label="Historique de la latence Internet"></canvas></div>
+        <div id="legend"><span>Latence</span><span>Pertes</span><span>Signalements</span></div>
+      </section>
+      <section class="panel checks">
+        <div class="row"><h2>Sondes</h2><small id="live"></small></div>
+        <div id="probes"></div>
+      </section>
+    </div>
+    <section class="panel journal">
+      <div class="row"><h2>Journal</h2><div class="tabs">
+        <button data-kind="all" aria-pressed="true">Tout</button><button data-kind="outage" aria-pressed="false">Coupures</button><button data-kind="marker" aria-pressed="false">Signalements</button>
+      </div></div>
+      <div id="events"></div>
+    </section>
+    <details class="help"><summary>Comment lire ces mesures ?</summary>
+      <p>Un test par seconde depuis le Pi. Une seconde est disponible si au moins une des deux cibles répond sous 800 ms. La latence retient la réponse la plus rapide. Les périodes sans mesure exploitable sont exclues.</p>
+      <p>Une microcoupure est une série terminée de 1 à 60 tests consécutifs sans réponse des deux cibles. Le plus long incident inclut aussi les coupures longues et en cours. Les pannes de moins d’une seconde peuvent passer inaperçues.</p>
+      <p>Le graphique affiche les moyennes par intervalle et les pertes en rouge. Touche-le pour afficher le détail. Les sondes indiquent la dernière réponse de chaque cible, le DNS est testé toutes les 15 secondes.</p>
+      <p>Le bouton enregistre un bilan des 60 secondes précédentes, même si le Pi n’a rien détecté. Une mesure depuis le Pi ne suffit pas pour conclure sur le Wi-Fi d’un autre appareil.</p>
+      <p>Dans la configuration de Sentinel, renseigne l’IPv4 de ta box pour comparer le réseau local et Internet. Si les deux cibles restent muettes, vérifie les adresses et essaie le mode TCP.</p>
+    </details>
+  </main>
+</body>
+</html>
