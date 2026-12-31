@@ -1,5 +1,5 @@
 name: Sentinel
-version: "1.1.2"
+version: "1.2.0"
 image: "ghcr.io/nyzeix/sentinel"
 slug: sentinel
 description: "Track internet uptime, latency and outages. Report lag to review the previous minute."
