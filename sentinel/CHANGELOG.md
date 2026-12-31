@@ -1,3 +1,8 @@
+## 1.1.1
+
+- Installation depuis le dépôt public dans la boutique Home Assistant.
+- Images Linux ARM64 et AMD64 construites et testées sur GitHub Actions. Vérification du téléchargement anonyme avant publication de chaque mise à jour.
+
 ## 1.1.0
 
 - Afficheurs à deux chanfreins symétriques à 45° et chiffres à chasse fixe.

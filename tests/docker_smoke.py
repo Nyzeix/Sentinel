@@ -11,6 +11,12 @@ from http.client import HTTPConnection
 if Path("/data/sentinel.sqlite3").exists():
     sys.exit("This smoke test requires an empty /data.")
 
+if sys.argv[1:] == ["--offline"]:
+    # Native GitHub runners use --network none. Both probes stay on loopback.
+    Path("/data").mkdir(exist_ok=True)
+    with Path("/data/options.json").open("x") as options:
+        json.dump({"target_a": "127.0.0.1", "target_b": "127.0.0.2", "dns_server": "off"}, options)
+
 
 def query(path, method="GET", headers=None, status=200):
     client = HTTPConnection("127.0.0.1", 8099, timeout=5)
@@ -63,4 +69,4 @@ after = json.loads(query("/api/view/86400"))
 assert after["samples"] > before["samples"]
 assert marker in after["events"]
 terminate(proc)
-print("OK: live probes, ingress guard, static files, API and marker after restart")
+print("OK: probes, ingress guard, static files, API and marker after restart")
