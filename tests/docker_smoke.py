@@ -2,6 +2,7 @@
 from pathlib import Path
 import json
 import platform
+import socket
 import sqlite3
 import subprocess
 import sys
@@ -32,9 +33,22 @@ def launch(simulated):
     args = ["python", "server.py"] if not simulated else [
         "python", "-c", "import server; server.Handler.trusted_proxy='127.0.0.1'; server.main()"]
     proc = subprocess.Popen(args)
-    time.sleep(3.2)
-    assert proc.poll() is None
-    return proc
+    deadline = time.monotonic() + 50
+    while time.monotonic() < deadline:
+        if proc.poll() is not None:
+            raise RuntimeError(f"Sentinel exited during startup ({proc.returncode})")
+        try:
+            with socket.create_connection(("127.0.0.1", 8099), timeout=1):
+                pass
+        except OSError:
+            time.sleep(0.2)
+            continue
+        # Wait for full rounds of samples only once the HTTP listener is ready.
+        time.sleep(2.2)
+        return proc
+    proc.kill()
+    proc.wait()
+    raise TimeoutError("Sentinel did not start listening within 50 s")
 
 
 def terminate(proc):
