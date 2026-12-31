@@ -60,12 +60,11 @@
       </div></div>
       <div id="events"></div>
     </section>
-    <details class="help"><summary>Comment lire ces mesures ?</summary>
-      <p>Un test par seconde depuis le Pi. Une seconde est disponible si au moins une des deux cibles répond sous 800 ms. La latence retient la réponse la plus rapide. Les périodes sans mesure exploitable sont exclues.</p>
-      <p>Une microcoupure est une série terminée de 1 à 60 tests consécutifs sans réponse des deux cibles. Le plus long incident inclut aussi les coupures longues et en cours. Les pannes de moins d’une seconde peuvent passer inaperçues.</p>
-      <p>Le graphique affiche les moyennes par intervalle et les pertes en rouge. Touche-le pour afficher le détail. Les sondes indiquent la dernière réponse de chaque cible, le DNS est testé toutes les 15 secondes.</p>
-      <p>Le bouton enregistre un bilan des 60 secondes précédentes, même si le Pi n’a rien détecté. Une mesure depuis le Pi ne suffit pas pour conclure sur le Wi-Fi d’un autre appareil.</p>
-      <p>Dans la configuration de Sentinel, renseigne l’IPv4 de ta box pour comparer le réseau local et Internet. Si les deux cibles restent muettes, vérifie les adresses et essaie le mode TCP.</p>
+    <details class="help" lang="en"><summary>How to read the dashboard</summary>
+      <p>Sentinel checks two internet targets every second. One reply within 800 ms counts as uptime. Average latency uses the fastest reply each second.</p>
+      <p>When neither target replies, Sentinel records an outage. Only completed outages of 1–60 seconds count as short. An ongoing outage can be the longest.</p>
+      <p>Tap the chart for details. Red marks lost replies. Amber marks your reports.</p>
+      <p>When you notice lag, press the flag button to save a summary of the previous minute. To check for local outages, add your router’s IPv4 address in Configuration.</p>
     </details>
   </main>
 </body>

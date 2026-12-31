@@ -1,0 +1,19 @@
+configuration:
+  gateway:
+    name: Router address
+    description: Enter your router’s IPv4 address or leave it off to skip router pings.
+  target_a:
+    name: First internet target
+    description: Enter an IPv4 address that responds to the selected test.
+  target_b:
+    name: Second internet target
+    description: Use a different IPv4 address for the second check.
+  dns_server:
+    name: DNS server
+    description: Use auto for the app’s resolver, enter an IPv4 address or use off to skip DNS checks.
+  internet_probe:
+    name: Internet test
+    description: Use ping for ICMP or tcp for a connection to port 443.
+  latency_alert_ms:
+    name: Latency threshold (ms)
+    description: Flag a delay when even the fastest reply takes this long. Choose 10 to 700 ms.

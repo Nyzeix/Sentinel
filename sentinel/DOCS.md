@@ -1,47 +1,55 @@
 # Sentinel
 
-## Première utilisation
+## Get started
 
-Ouvre **Configuration**. L’adresse de la box est facultative, mais elle permet de distinguer une perte locale d’une perte plus loin sur le trajet. Sur un Mac connecté au même réseau que le Pi, regarde **Réglages Système → Réseau → Wi-Fi ou Ethernet → Détails → TCP/IP → Routeur**. Vérifie que la passerelle correspond bien au réseau du Pi avant de reporter son IPv4.
+1. [Install Sentinel](https://github.com/Nyzeix/Sentinel#install) and select **Start → Open Web UI**.
+2. Check that both internet targets respond.
+3. Notice lag? Press the **flag button** at the top right. The latest log entry shows peak latency, missed replies and a possible cause for the previous minute.
 
-| Option | Valeur initiale | Rôle |
+Sentinel measures from Home Assistant. If only your laptop lags, test from it at the same time.
+
+## Settings
+
+Edit **Configuration**, save and restart Sentinel. This preserves existing measurements.
+
+| Setting | Default | What to enter |
 | --- | --- | --- |
-| Adresse de la box | `off` | IPv4 locale de la box testée en ICMP. Laisser désactivé si elle ne répond jamais au ping. |
-| Cibles Internet | `1.1.1.1` et `8.8.8.8` | Deux IPv4 distinctes. Choisir des cibles qui répondent au mode sélectionné. |
-| Serveur DNS | `auto` | Résolveur IPv4 du conteneur. Saisir une IPv4 pour tester directement un résolveur, ou `off` pour désactiver. |
-| Test Internet | `ping` | ICMP par défaut. Choisir `tcp` pour mesurer l’établissement d’une connexion au port 443 si ICMP est filtré. |
-| Seuil de latence | `100` | Alerte en millisecondes, réglable de 10 à 700. |
+| Router address | `off` | The IPv4 gateway used by Home Assistant, if it answers pings. |
+| First internet target | `1.1.1.1` | An IPv4 address that responds to the selected test. |
+| Second internet target | `8.8.8.8` | A different IPv4 address. |
+| DNS server | `auto` | The app’s resolver, a specific IPv4 address or `off`. |
+| Internet test | `ping` | Try `tcp` (port 443) if ping is blocked. |
+| Latency threshold (ms) | `100` | Minimum delay for a warning (10–700 ms). |
 
-Après changement, enregistre et redémarre Sentinel. L’historique conserve les anciennes mesures jusqu’à expiration. Après un changement de cible ou de protocole, laisse passer 24 h avant de comparer deux journées.
+## Read the dashboard
 
-## Comprendre les indicateurs
+The cards cover 24 hours, from left to right.
 
-Chaque seconde, Sentinel teste les deux cibles en parallèle avec une attente de 800 ms par cible. Le test DNS envoie une requête A pour `example.org` toutes les 15 secondes. Il ne modifie aucun réglage DNS ou DHCP. Le mode TCP effectue seulement la connexion, sans échange HTTP.
+| Metric | Meaning |
+| --- | --- |
+| Uptime | Percentage of measured seconds with at least one reply within 800 ms. |
+| Short outages | Number of completed outages lasting 1–60 seconds. |
+| Average latency | Average time to the first reply, excluding seconds with no replies. |
+| Longest outage | Longest time without a reply from either target, including any current outage. |
 
-- **Disponibilité Internet** — proportion des secondes mesurées pendant lesquelles au moins une cible répond. Les périodes sans mesure exploitable restent exclues. Une réponse ne garantit pas que tous les sites fonctionnent.
-- **Microcoupures** — séries terminées de 1 à 60 secondes consécutives sans réponse des deux cibles. Une interruption de collecte coupe une série. Une perte de moins d’une seconde peut passer inaperçue.
-- **Latence moyenne** — moyenne de la réponse Internet la plus rapide de chaque seconde réussie. Le temps DNS et le ping de la box sont séparés.
-- **Incident le plus long** — durée observée dans la fenêtre de 24 h, y compris les coupures longues et en cours. Les intervalles sont estimés à la seconde.
-- **Origine probable** — comparaison de la dernière minute ou de la dernière coupure observée avec les réponses de la box. Une perte simultanée suggère un problème local ou de box si celle-ci répond habituellement. Une box joignable oriente vers le trajet Internet. Ces indices ne prouvent pas la responsabilité d’un appareil ou du fournisseur.
+Checks run every second and can miss shorter drops. Gaps in data are excluded. Sentinel checks DNS separately every 15 seconds (`example.org`, UDP port 53).
 
-Les périodes de 5 min, 1 h et 24 h changent uniquement le graphique. Chaque point affiche la moyenne sur 1, 12 ou 288 secondes. Touche le point pour voir son maximum et le nombre de pertes. Le rouge signale les pertes, le violet les signalements.
+Time buttons change only the chart. Tap a point for details. Red marks losses and amber marks reports.
 
-## Je viens de laguer
+**If both targets fail**, a responding router suggests an upstream issue. If it usually replies but also drops out, check your local network first.
 
-Clique dès que tu ressens un ralentissement. Le serveur date le clic à réception et conserve le bilan des 60 secondes précédentes, avec la couverture, les pertes, le pic et une hypothèse. Si le réseau entre le téléphone et le Pi est coupé, attends le retour de la connexion. Les clics à moins de trois secondes d’intervalle sont regroupés. Déplie la ligne du journal pour retrouver le bilan.
+## Troubleshooting
 
-Les mesures partent du Pi. Pour isoler le Wi-Fi d’un PC, il faut aussi mesurer depuis ce PC pendant l’incident. Un Pi en Ethernet constitue un bon témoin. En Wi-Fi, il inclut sa propre liaison radio dans ses mesures.
+- **App missing** — In the app store, select **⋮ → Check for updates** and refresh.
+- **Startup failed** — Open **Log** and check the addresses, test mode and threshold.
+- **Both targets silent** — Check connectivity from the Home Assistant device, then try `tcp`.
+- **DNS failed** — Check the resolver address and UDP port 53.
+- **Access denied** — Use **Open Web UI** or the Home Assistant sidebar. Sentinel accepts only Ingress connections.
 
-## Données et accès
+## Storage and updates
 
-Les mesures sont locales dans `/data/sentinel.sqlite3`. La fenêtre affichée est de 24 h pour les sondes et 30 jours pour les signalements. Le nettoyage tourne toutes les dix minutes. Le journal présente les 20 dernières coupures et les 50 derniers signalements de ces périodes. Les mesures sont validées par lots de 15 secondes et à l’arrêt normal. Les signalements sont validés dès le clic. Prévois une sauvegarde de l’application avant une désinstallation.
+Sentinel keeps 24 hours of samples and 30 days of reports in `/data/sentinel.sqlite3`. The log shows the latest 20 outages and 50 reports. The `NET_RAW` permission allows ping.
 
-L’interface passe exclusivement par [Ingress](https://contributors.home-assistant.io/apps/guides/ingress/). Aucun port n’est publié sur le réseau local. La capacité `NET_RAW` sert au ping. L’application n’a besoin d’aucun accès à la configuration de Home Assistant, aux API de contrôle du Supervisor ou au moteur Docker.
+Update from the app page or enable automatic updates. Back up Sentinel before uninstalling. A local install and a repository install have separate data.
 
-## Dépannage
-
-- **Absente de la boutique** — vérifie le dossier `local_apps/sentinel/config.yaml`, puis recherche les mises à jour. Regarde **Paramètres → Système → Journaux → Supervisor**.
-- **Échec de démarrage** — consulte l’onglet **Journal** de Sentinel et vérifie les adresses IPv4, le mode et le seuil.
-- **Deux cibles injoignables en continu** — vérifie Internet depuis le réseau du Pi et teste le mode TCP. Si une seule cible reste muette, change-la pour conserver deux témoins.
-- **DNS sans réponse** — vérifie l’adresse du résolveur et l’accès en UDP sur le port 53. Le réglage `auto` suit le DNS du conteneur, qui peut différer de celui du PC.
-- **Accès direct refusé** — ouvre Sentinel depuis la barre latérale ou la page de l’application dans Home Assistant.
+[Report a problem](https://github.com/Nyzeix/Sentinel/issues)

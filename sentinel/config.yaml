@@ -2,7 +2,7 @@ name: Sentinel
 version: "1.1.1"
 image: "ghcr.io/nyzeix/sentinel"
 slug: sentinel
-description: "Latence, disponibilité et microcoupures sur 24 h, avec un journal des ralentissements."
+description: "Track internet uptime, latency and outages. Report lag to review the previous minute."
 url: "https://github.com/Nyzeix/Sentinel"
 arch:
   - aarch64
