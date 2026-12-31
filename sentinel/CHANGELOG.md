@@ -1,3 +1,10 @@
+## 1.1.0
+
+- Afficheurs à deux chanfreins symétriques à 45° et chiffres à chasse fixe.
+- Thèmes graphite et clair synchronisés avec le système. Polices embarquées.
+- Courbe cyan, pertes en rouge et signalements en ambre. La vue sur 5 minutes affiche les secondes.
+- Présentation du diagnostic et du journal adaptée aux petits écrans.
+
 ## 1.0.0
 
 - Suivi de deux cibles Internet, d’une box facultative et du DNS.

@@ -49,6 +49,8 @@ with sqlite3.connect("/data/sentinel.sqlite3") as db:
 proc = launch(True)
 for path in ["/", "/style.css", "/app.js"]:
     assert len(query(path)) > 500
+for font in ("space-grotesk", "jetbrains-mono"):
+    assert query(f"/fonts/{font}.woff2").startswith(b"wOF2")
 query("/api/mark", "POST", status=403)
 before = json.loads(query("/api/view/300"))
 print("Live tests", before["state"], before["probes"])

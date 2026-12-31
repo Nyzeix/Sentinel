@@ -11,8 +11,13 @@ from urllib.parse import urlsplit
 from history import History
 from probes import Options, monitor
 
-ASSETS = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"),
-          "/app.js": ("app.js", "text/javascript")}
+ASSETS = {
+    "/": ("index.html", "text/html"),
+    "/style.css": ("style.css", "text/css"),
+    "/app.js": ("app.js", "text/javascript"),
+    "/fonts/space-grotesk.woff2": ("fonts/space-grotesk.woff2", "font/woff2"),
+    "/fonts/jetbrains-mono.woff2": ("fonts/jetbrains-mono.woff2", "font/woff2"),
+}
 WEB = Path(__file__).parent / "web"
 
 
@@ -26,7 +31,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def reply(self, body, mime="application/json", status=200):
         self.send_response(status)
-        self.send_header("Content-Type", mime + "; charset=utf-8")
+        self.send_header("Content-Type", mime if mime.startswith("font/") else mime + "; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Security-Policy", "default-src 'self'; object-src 'none'; "

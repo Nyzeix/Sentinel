@@ -2,7 +2,9 @@
 
 Application locale pour Home Assistant OS. Sentinel mesure la disponibilité Internet depuis la machine qui héberge Home Assistant et conserve un bilan de la minute précédant chaque clic sur **Je viens de laguer**.
 
-La vue présente les dernières 24 heures, la latence sur 5 min, 1 h ou 24 h, les sondes et le journal. Les captures utilisent des données fictives. [Voir le rendu sur téléphone en mode sombre](docs/mobile.png).
+La vue présente les dernières 24 heures, la latence sur 5 min, 1 h ou 24 h, les sondes et le journal. Le thème suit le réglage clair ou sombre du système. Les captures utilisent des données fictives.
+
+[Thème clair](docs/light.png) · [Mobile sombre](docs/mobile.png) · [Mobile clair](docs/mobile-light.png)
 
 ![Tableau de bord Sentinel avec données de démonstration](docs/sentinel.png)
 
@@ -28,8 +30,8 @@ Les tests de calcul fonctionnent avec Python 3.9 ou supérieur. L’image embarq
 
 ```sh
 python3 -B -m unittest discover -s tests -v
-docker build -t sentinel-local:1.0.0 sentinel
-docker run --rm -i --cap-add=NET_RAW sentinel-local:1.0.0 python - < tests/docker_smoke.py
+docker build -t sentinel-local:1.1.0 sentinel
+docker run --rm -i --cap-add=NET_RAW sentinel-local:1.1.0 python - < tests/docker_smoke.py
 ```
 
 Le test Docker utilise un répertoire de données vierge, contacte les cibles par défaut et vérifie le refus d’un accès hors Ingress. Il simule ensuite le proxy sur la boucle locale et relance le service pour vérifier le journal. Aucun port n’est publié.
@@ -39,3 +41,7 @@ Pour afficher une démonstration isolée, lance `python3 -B tests/preview.py` et
 ## Mettre à jour
 
 Sauvegarde Sentinel dans HAOS et vérifie que la sauvegarde est disponible. Garde une copie de l’ancienne version des sources sur le Mac. Remplace les sources du dossier local par la nouvelle version, vérifie le numéro dans `config.yaml`, recherche les mises à jour et lance celle de Sentinel. Pour revenir en arrière, rétablis les sources correspondantes et restaure la sauvegarde de l’application. Les mises à jour d’une installation locale demandent cette copie manuelle.
+
+## Polices
+
+L’application sert localement les versions latines variables de [Space Grotesk](https://fontsource.org/fonts/space-grotesk) et de [JetBrains Mono](https://fontsource.org/fonts/jetbrains-mono), issues des paquets Fontsource 6.0.2. Les licences SIL OFL 1.1 accompagnent les polices dans [web/fonts](sentinel/web/fonts).
