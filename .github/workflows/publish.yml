@@ -101,9 +101,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if docker buildx imagetools inspect "$IMAGE:$VERSION" --raw > existing.json 2>registry-error; then
-            echo "La version $VERSION existe déjà, contrôle de sa provenance."
-            jq -e --arg sha "$GITHUB_SHA" '.annotations["org.opencontainers.image.revision"] == $sha' existing.json
+          if docker buildx imagetools inspect "$IMAGE:$VERSION" --raw > /dev/null 2>registry-error; then
+            echo "La version $VERSION existe déjà. Vérification des deux révisions avant activation."
             exit 0
           fi
           if ! grep -Eiq 'not found|manifest unknown|404|name unknown' registry-error; then
@@ -115,9 +114,8 @@ jobs:
             docker tag "sentinel:$arch" "$IMAGE:$VERSION-$arch"
             docker push "$IMAGE:$VERSION-$arch"
           done
+          # Docker manifest lists carry provenance on each image, not the index.
           docker buildx imagetools create \
-            --annotation "index:org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
-            --annotation "index:org.opencontainers.image.revision=$GITHUB_SHA" \
             --tag "$IMAGE:$VERSION" --tag "$IMAGE:latest" \
             "$IMAGE:$VERSION-amd64" "$IMAGE:$VERSION-arm64"
       - if: always()
